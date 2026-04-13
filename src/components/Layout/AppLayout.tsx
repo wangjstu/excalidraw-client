@@ -21,6 +21,38 @@ export default function AppLayout() {
     useChatStore.getState().loadSessions();
   }, []);
 
+  // Restore canvas when session changes
+  useEffect(() => {
+    const applyScene = (elements: unknown[]) => {
+      const api = (window as unknown as Record<string, unknown>).__excalidrawAPI as {
+        updateScene: (scene: Record<string, unknown>) => void;
+      } | null;
+      if (api) {
+        api.updateScene({ elements });
+      }
+    };
+
+    if (!currentSessionId || !window.electronAPI) {
+      applyScene([]);
+      return;
+    }
+
+    window.electronAPI.getSnapshots(currentSessionId).then((snapshots) => {
+      if (snapshots.length === 0) {
+        applyScene([]);
+      } else {
+        window.electronAPI.loadSnapshot(snapshots[0].filePath).then((data) => {
+          try {
+            const parsed = JSON.parse(data);
+            applyScene(parsed.elements || []);
+          } catch {
+            applyScene([]);
+          }
+        });
+      }
+    });
+  }, [currentSessionId]);
+
   const handleExport = useCallback(async () => {
     if (!window.electronAPI) return;
     await window.electronAPI.exportFile(getSceneData());

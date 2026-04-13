@@ -1,5 +1,14 @@
 import { create } from 'zustand';
 import type { Session, Message } from '../types';
+import { useCanvasStore } from './canvasStore';
+
+function saveCurrentCanvasSnapshot(sessionId: string | null) {
+  if (!sessionId || !window.electronAPI) return;
+  const sceneData = useCanvasStore.getState().getSceneData();
+  const elements = JSON.parse(sceneData).elements as unknown[];
+  if (elements.length === 0) return;
+  window.electronAPI.saveSnapshot(sessionId, sceneData).catch(() => {});
+}
 
 interface ChatState {
   sessions: Session[];
@@ -28,12 +37,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
   selectSession: async (id) => {
     if (!window.electronAPI) return;
+    saveCurrentCanvasSnapshot(get().currentSessionId);
     set({ currentSessionId: id });
     const messages = await window.electronAPI.getMessages(id);
     set({ messages });
   },
   createNewSession: async (title) => {
     if (!window.electronAPI) return '';
+    saveCurrentCanvasSnapshot(get().currentSessionId);
     const session = await window.electronAPI.createSession(title || 'New Chat');
     set((state) => ({
       sessions: [session, ...state.sessions],
