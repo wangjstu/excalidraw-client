@@ -15,7 +15,7 @@ export default function CanvasWrapper() {
   );
 
   return (
-    <div className="flex-1 h-full">
+    <div style={{ flex: 1, height: '100%', position: 'relative' }}>
       <Excalidraw
         ref={(api: ExcalidrawImperativeAPI) => {
           apiRef.current = api;
