@@ -2,12 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { buildSystemPrompt, buildUserMessage } from '../../src/services/promptBuilder';
 
 describe('promptBuilder', () => {
-  it('buildSystemPrompt returns prompt with JSON format instruction', () => {
+  it('buildSystemPrompt always requires operations in every response', () => {
     const prompt = buildSystemPrompt();
     expect(prompt).toContain('operations');
     expect(prompt).toContain('create');
     expect(prompt).toContain('update');
     expect(prompt).toContain('delete');
+    expect(prompt).toContain('ALWAYS');
   });
 
   it('buildUserMessage includes canvas context when elements provided', () => {

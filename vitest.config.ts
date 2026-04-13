@@ -13,5 +13,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: [],
+    // db tests require better-sqlite3 compiled for Electron ABI, skip in Node test runner
+    exclude: ['tests/electron/**', 'node_modules/**'],
   },
 });
