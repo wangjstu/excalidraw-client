@@ -1,6 +1,10 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import Database from 'better-sqlite3';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { initDatabase } from './db/schema';
 import { createDbHandlers } from './ipc/db';
 import { createFileHandlers, ensureDataDir } from './ipc/files';
