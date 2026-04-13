@@ -6,14 +6,12 @@ import { useCanvasStore } from '../../stores/canvasStore';
 export default function CanvasWrapper() {
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const setElements = useCanvasStore((s) => s.setElements);
-  const setAppState = useCanvasStore((s) => s.setAppState);
 
   const handleChange = useCallback(
-    (elements: readonly Record<string, unknown>[], appState: Record<string, unknown>) => {
+    (elements: readonly Record<string, unknown>[]) => {
       setElements(elements);
-      setAppState(appState);
     },
-    [setElements, setAppState]
+    [setElements]
   );
 
   return (

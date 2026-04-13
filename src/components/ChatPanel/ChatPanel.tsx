@@ -11,7 +11,10 @@ import { applyOperationsToCanvas } from './applyOperations';
 export default function ChatPanel() {
   const { messages, currentSessionId, isLoading, setLoading, addLocalMessage, persistMessage, createNewSession } = useChatStore();
   const elements = useCanvasStore((s) => s.elements);
-  const config = useSettingsStore((s) => s.getLLMConfig());
+  const provider = useSettingsStore((s) => s.provider);
+  const apiKey = useSettingsStore((s) => s.apiKey);
+  const model = useSettingsStore((s) => s.model);
+  const baseUrl = useSettingsStore((s) => s.baseUrl);
 
   const handleSend = useCallback(
     async (text: string) => {
@@ -32,6 +35,7 @@ export default function ChatPanel() {
           { role: 'user', content: userMsg },
         ];
 
+        const config = { provider, apiKey, model, baseUrl: baseUrl || undefined };
         const raw = await window.electronAPI.sendMessage(config, allMessages);
         const parsed = parseAIResponse(raw);
 
@@ -50,7 +54,7 @@ export default function ChatPanel() {
         setLoading(false);
       }
     },
-    [currentSessionId, messages, elements, config, addLocalMessage, persistMessage, setLoading, createNewSession]
+    [currentSessionId, messages, elements, provider, apiKey, model, baseUrl, addLocalMessage, persistMessage, setLoading, createNewSession]
   );
 
   return (
