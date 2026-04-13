@@ -37,12 +37,15 @@ export default function ChatPanel() {
 
         const config = { provider, apiKey, model, baseUrl: baseUrl || undefined };
         const raw = await window.electronAPI.sendMessage(config, allMessages);
+        console.log('[AI raw response]', raw);
         const parsed = parseAIResponse(raw);
+        console.log('[AI parsed]', parsed);
 
         addLocalMessage(sessionId, 'assistant', parsed.message);
         await persistMessage(sessionId, 'assistant', parsed.message);
 
         if (parsed.operations && parsed.operations.length > 0) {
+          console.log('[applying operations]', parsed.operations);
           applyOperationsToCanvas(parsed.operations);
           const sceneData = useCanvasStore.getState().getSceneData();
           await window.electronAPI.saveSnapshot(sessionId, sceneData);
