@@ -53,9 +53,7 @@ jobs:
       # installer. GH_TOKEN is only needed if you enable auto-publish to
       # GitHub Releases (publish: github in electron-builder.yml).
       - name: Package Windows installer
-        run: npx electron-builder --win --x64 --config electron-builder.yml
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --x64 --publish never --config electron-builder.yml
 
       # ── 7. Upload artifact ───────────────────────────────────────────────────
       - name: Upload installer artifact

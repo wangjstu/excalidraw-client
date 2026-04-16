@@ -1,27 +1,24 @@
 {
-  "name": "excalidraw",
+  "name": "excalidraw-agent",
   "version": "1.0.0",
+  "description": "Local Excalidraw AI agent desktop client",
   "type": "module",
   "main": "dist-electron/main.js",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "dev:electron": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "build:win": "vite build && electron-builder --win --x64",
-    "build:mac": "vite build && electron-builder --mac",
-    "build:linux": "vite build && electron-builder --linux",
-    "build:electron": "npm run build && electron-builder",
+    "build:win": "vite build && electron-builder --win --x64 --publish never",
+    "build:mac": "vite build && electron-builder --mac --publish never",
+    "build:linux": "vite build && electron-builder --linux --publish never",
+    "build:electron": "npm run build && electron-builder --publish never",
     "test": "vitest run",
     "test:watch": "vitest",
-    "postinstall": "electron-rebuild -f -w better-sqlite3"
+    "postinstall": "electron-builder install-app-deps"
   },
   "keywords": [],
-  "author": "",
+  "author": "wangjstu",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.0",
     "better-sqlite3": "^12.9.0",
