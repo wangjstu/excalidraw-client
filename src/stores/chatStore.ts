@@ -20,6 +20,7 @@ interface ChatState {
   selectSession: (id: string) => Promise<void>;
   createNewSession: (title?: string) => Promise<string>;
   deleteSession: (id: string) => Promise<void>;
+  updateSessionTitle: (id: string, title: string) => Promise<void>;
   addLocalMessage: (sessionId: string, role: 'user' | 'assistant', content: string) => void;
   persistMessage: (sessionId: string, role: string, content: string) => Promise<Message>;
 }
@@ -41,6 +42,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ currentSessionId: id });
     const messages = await window.electronAPI.getMessages(id);
     set({ messages });
+    // Persist last-opened session so app can restore it on next launch
+    window.electronAPI.setSetting('lastSessionId', id).catch(() => {});
   },
   createNewSession: async (title) => {
     if (!window.electronAPI) return '';
@@ -51,16 +54,28 @@ export const useChatStore = create<ChatState>((set, get) => ({
       currentSessionId: session.id,
       messages: [],
     }));
+    window.electronAPI.setSetting('lastSessionId', session.id).catch(() => {});
     return session.id;
   },
   deleteSession: async (id) => {
     if (!window.electronAPI) return;
     await window.electronAPI.deleteSession(id);
-    const { currentSessionId } = get();
+    const { currentSessionId, sessions } = get();
+    const remaining = sessions.filter((s) => s.id !== id);
+    // If we deleted the active session, switch to the next available one
+    let nextId = currentSessionId === id ? (remaining[0]?.id ?? null) : currentSessionId;
+    set({ sessions: remaining, currentSessionId: nextId, messages: currentSessionId === id ? [] : get().messages });
+    if (nextId) {
+      window.electronAPI.setSetting('lastSessionId', nextId).catch(() => {});
+    }
+  },
+  updateSessionTitle: async (id, title) => {
+    if (!window.electronAPI) return;
+    const trimmed = title.trim().slice(0, 32);
+    if (!trimmed) return;
+    await window.electronAPI.updateSessionTitle(id, trimmed);
     set((state) => ({
-      sessions: state.sessions.filter((s) => s.id !== id),
-      currentSessionId: currentSessionId === id ? null : currentSessionId,
-      messages: currentSessionId === id ? [] : state.messages,
+      sessions: state.sessions.map((s) => (s.id === id ? { ...s, title: trimmed } : s)),
     }));
   },
   addLocalMessage: (sessionId, role, content) => {

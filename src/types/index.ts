@@ -94,6 +94,7 @@ export interface ElectronAPI {
   saveSnapshot: (sessionId: string, data: string) => Promise<Snapshot>;
   getSnapshots: (sessionId: string) => Promise<Snapshot[]>;
   loadSnapshot: (filePath: string) => Promise<string>;
+  selectDirectory: () => Promise<string | null>;
   exportFile: (data: string) => Promise<string | null>;
   importFile: () => Promise<string | null>;
 }

@@ -1,0 +1,69 @@
+name: Build Windows Installer
+
+# Trigger: push a version tag (e.g. git tag v1.0.0 && git push --tags)
+# or trigger manually from the GitHub Actions tab.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label shown in the artifact name (e.g. v1.0.1)"
+        required: false
+        default: "manual"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      # ── 1. Source code ──────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── 2. Node.js ──────────────────────────────────────────────────────────
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      # ── 3. Python (required by node-gyp to compile better-sqlite3) ──────────
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # ── 4. Install deps + rebuild native module for Electron ────────────────
+      # postinstall script runs: electron-rebuild -f -w better-sqlite3
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PYTHON: python
+
+      # ── 5. Build renderer + main process with Vite ──────────────────────────
+      - name: Build (Vite)
+        run: npm run build
+
+      # ── 6. Package with electron-builder ────────────────────────────────────
+      # electron-builder rebuilds native modules again for the exact Electron
+      # ABI used in the bundled runtime, then wraps everything in an NSIS
+      # installer. GH_TOKEN is only needed if you enable auto-publish to
+      # GitHub Releases (publish: github in electron-builder.yml).
+      - name: Package Windows installer
+        run: npx electron-builder --win --x64 --config electron-builder.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ── 7. Upload artifact ───────────────────────────────────────────────────
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExcalidrawAgent-Windows-${{ github.ref_name || inputs.version }}
+          path: |
+            release/**/*Setup*.exe
+            release/**/*.yml
+          if-no-files-found: error
+          retention-days: 30

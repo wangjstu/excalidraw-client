@@ -1,13 +1,70 @@
 appId: com.excalidraw-agent.app
 productName: Excalidraw Agent
-directories:
-  output: release
+copyright: Copyright © 2025
+
+# Bundle source into asar archive (hides JS source from casual inspection)
+asar: true
+# Native .node addons cannot live inside the asar archive
+asarUnpack:
+  - "**/*.node"
+
+# Only include what is actually needed at runtime.
+# The renderer & main-process JS are fully bundled by Vite; only better-sqlite3
+# (and its two JS-level deps) need to come from node_modules.
 files:
   - dist/**/*
   - dist-electron/**/*
-mac:
-  target: dmg
+  - package.json
+  - "!node_modules/**"
+  - node_modules/better-sqlite3/**/*
+  - node_modules/bindings/**/*
+  - node_modules/file-uri-to-path/**/*
+
+directories:
+  output: release
+  buildResources: build-assets
+
+# ── Windows ───────────────────────────────────────────────────────────────────
 win:
-  target: nsis
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName}-Setup-${version}.${ext}"
+  # icon: build-assets/icon.ico   # Uncomment and add a 256×256 .ico to enable
+
+nsis:
+  oneClick: false             # Show installer wizard (not silent one-click)
+  perMachine: false           # Per-user install — no admin rights required
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Excalidraw Agent
+  deleteAppDataOnUninstall: false
+  installerLanguages:
+    - en_US
+    - zh_CN
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+    - target: dmg
+      arch:
+        - arm64
+  artifactName: "${productName}-${version}-${arch}.${ext}"
+  # icon: build-assets/icon.icns
+
+dmg:
+  title: "${productName} ${version}"
+
+# ── Linux ─────────────────────────────────────────────────────────────────────
 linux:
-  target: AppImage
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  artifactName: "${productName}-${version}.${ext}"
+  # icon: build-assets/icon.png

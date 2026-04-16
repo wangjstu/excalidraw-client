@@ -35,9 +35,9 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  ensureDataDir();
   const db = new Database(dbPath);
   initDatabase(db);
+  ensureDataDir(db);
 
   const dbHandlers = createDbHandlers(db);
   const fileHandlers = createFileHandlers(db);
@@ -56,6 +56,7 @@ app.whenReady().then(() => {
   ipcMain.handle('files:saveSnapshot', (_, sessionId: string, data: string) => fileHandlers.saveSnapshot(sessionId, data));
   ipcMain.handle('files:getSnapshots', (_, sessionId: string) => fileHandlers.getSnapshots(sessionId));
   ipcMain.handle('files:loadSnapshot', (_, filePath: string) => fileHandlers.loadSnapshot(filePath));
+  ipcMain.handle('files:selectDir', () => fileHandlers.selectDirectory());
   ipcMain.handle('files:export', (_, data: string) => fileHandlers.exportFile(data));
   ipcMain.handle('files:import', () => fileHandlers.importFile());
 

@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveSnapshot: (sessionId: string, data: string) => ipcRenderer.invoke('files:saveSnapshot', sessionId, data),
   getSnapshots: (sessionId: string) => ipcRenderer.invoke('files:getSnapshots', sessionId),
   loadSnapshot: (filePath: string) => ipcRenderer.invoke('files:loadSnapshot', filePath),
+  selectDirectory: () => ipcRenderer.invoke('files:selectDir'),
   exportFile: (data: string) => ipcRenderer.invoke('files:export', data),
   importFile: () => ipcRenderer.invoke('files:import'),
 });

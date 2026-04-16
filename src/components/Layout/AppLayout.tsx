@@ -9,6 +9,13 @@ import { useChatStore } from '../../stores/chatStore';
 import { useCanvasStore } from '../../stores/canvasStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 
+function applyScene(elements: unknown[]) {
+  const api = (window as unknown as Record<string, unknown>).__excalidrawAPI as {
+    updateScene: (scene: Record<string, unknown>) => void;
+  } | null;
+  if (api) api.updateScene({ elements });
+}
+
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -16,22 +23,26 @@ export default function AppLayout() {
   const createNewSession = useChatStore((s) => s.createNewSession);
   const getSceneData = useCanvasStore((s) => s.getSceneData);
 
+  // On startup: load settings + sessions, then restore last session
   useEffect(() => {
-    useSettingsStore.getState().loadSettings();
-    useChatStore.getState().loadSessions();
+    if (!window.electronAPI) return;
+
+    Promise.all([
+      useSettingsStore.getState().loadSettings(),
+      useChatStore.getState().loadSessions(),
+    ]).then(async () => {
+      const sessions = useChatStore.getState().sessions;
+      if (sessions.length === 0) return;
+
+      const settings = await window.electronAPI.getSettings();
+      const lastId = settings.lastSessionId;
+      const target = lastId && sessions.find((s) => s.id === lastId) ? lastId : sessions[0].id;
+      await useChatStore.getState().selectSession(target);
+    });
   }, []);
 
-  // Restore canvas when session changes
+  // Restore canvas when active session changes
   useEffect(() => {
-    const applyScene = (elements: unknown[]) => {
-      const api = (window as unknown as Record<string, unknown>).__excalidrawAPI as {
-        updateScene: (scene: Record<string, unknown>) => void;
-      } | null;
-      if (api) {
-        api.updateScene({ elements });
-      }
-    };
-
     if (!currentSessionId || !window.electronAPI) {
       applyScene([]);
       return;
@@ -62,23 +73,13 @@ export default function AppLayout() {
     if (!window.electronAPI) return;
     const data = await window.electronAPI.importFile();
     if (!data) return;
-    const api = (window as unknown as Record<string, unknown>).__excalidrawAPI as {
-      updateScene: (scene: Record<string, unknown>) => void;
-    } | null;
-    if (api) {
-      const parsed = JSON.parse(data);
-      api.updateScene({ elements: parsed.elements || [] });
-    }
+    const parsed = JSON.parse(data);
+    applyScene(parsed.elements || []);
   }, []);
 
   const handleRestore = useCallback((data: string) => {
-    const api = (window as unknown as Record<string, unknown>).__excalidrawAPI as {
-      updateScene: (scene: Record<string, unknown>) => void;
-    } | null;
-    if (api) {
-      const parsed = JSON.parse(data);
-      api.updateScene({ elements: parsed.elements || [] });
-    }
+    const parsed = JSON.parse(data);
+    applyScene(parsed.elements || []);
   }, []);
 
   return (

@@ -5,10 +5,17 @@ import { dialog, BrowserWindow } from 'electron';
 import type Database from 'better-sqlite3';
 import { createDbHandlers } from './db';
 
-const DATA_DIR = path.join(os.homedir(), '.excalidraw-agent', 'snapshots');
+const DEFAULT_DATA_DIR = path.join(os.homedir(), '.excalidraw-agent');
 
-export function ensureDataDir(): void {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+function getDataDir(db: Database.Database): string {
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'saveDir'").get() as { value: string } | undefined;
+  const saveDir = row?.value?.trim();
+  return saveDir ? saveDir : DEFAULT_DATA_DIR;
+}
+
+export function ensureDataDir(db: Database.Database): void {
+  const dir = path.join(getDataDir(db), 'snapshots');
+  fs.mkdirSync(dir, { recursive: true });
 }
 
 export function createFileHandlers(db: Database.Database) {
@@ -16,7 +23,7 @@ export function createFileHandlers(db: Database.Database) {
 
   return {
     saveSnapshot(sessionId: string, data: string) {
-      const sessionDir = path.join(DATA_DIR, sessionId);
+      const sessionDir = path.join(getDataDir(db), 'snapshots', sessionId);
       fs.mkdirSync(sessionDir, { recursive: true });
       const existing = dbHandlers.getSnapshots(sessionId);
       const nextVersion = existing.length > 0 ? existing[0].version + 1 : 1;
@@ -31,6 +38,17 @@ export function createFileHandlers(db: Database.Database) {
 
     loadSnapshot(filePath: string): string {
       return fs.readFileSync(filePath, 'utf-8');
+    },
+
+    async selectDirectory(): Promise<string | null> {
+      const win = BrowserWindow.getFocusedWindow();
+      if (!win) return null;
+      const result = await dialog.showOpenDialog(win, {
+        properties: ['openDirectory', 'createDirectory'],
+        title: 'Select Save Directory',
+      });
+      if (result.canceled || result.filePaths.length === 0) return null;
+      return result.filePaths[0];
     },
 
     async exportFile(data: string): Promise<string | null> {
